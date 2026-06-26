@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Klyps — Video Storyboard</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0F0F0F;--surface:#1A1A1A;--border:#2A2A2A;--muted:#6B7280;--text:#F9FAFB;--primary:#7C3AED;--accent:#EC4899}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;padding:48px 32px}
+  .grad{background:linear-gradient(135deg,#7C3AED,#EC4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .grad-bg{background:linear-gradient(135deg,#7C3AED,#EC4899)}
+
+  /* Header */
+  .page-header{text-align:center;margin-bottom:56px}
+  .page-header h1{font-size:42px;font-weight:900;margin-bottom:8px}
+  .page-header p{color:var(--muted);font-size:15px}
+  .meta{display:flex;justify-content:center;gap:24px;margin-top:16px;flex-wrap:wrap}
+  .meta-item{font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--border);padding:4px 12px;border-radius:99px}
+
+  /* Grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:28px;max-width:1200px;margin:0 auto}
+
+  /* Scene card */
+  .scene{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;transition:border-color .2s}
+  .scene:hover{border-color:rgba(124,58,237,.5)}
+  .scene-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  .scene-num{width:26px;height:26px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .scene-title{font-size:13px;font-weight:600}
+  .scene-time{margin-left:auto;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* Mockup area */
+  .mockup{padding:20px;min-height:200px;display:flex;align-items:center;justify-content:center;background:#0D0D0D}
+
+  /* Scene caption */
+  .scene-caption{padding:14px 18px;border-top:1px solid var(--border)}
+  .scene-caption p{font-size:12px;color:var(--muted);line-height:1.6}
+  .scene-caption strong{color:var(--text)}
+
+  /* ── Mockup components ── */
+  .phone{width:100px;height:180px;background:#111;border:2px solid var(--border);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center}
+  .phone-label{font-size:8px;color:var(--muted);background:var(--border);padding:2px 6px;border-radius:4px}
+  .phone-timer{font-size:20px;font-weight:800}
+  .phone-sub{font-size:8px;color:var(--muted)}
+  .play-circle{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;margin-top:4px}
+
+  .browser{background:#111;border:1px solid var(--border);border-radius:12px;overflow:hidden;width:100%;max-width:320px}
+  .browser-bar{background:#0A0A0A;padding:8px 12px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
+  .bdot{width:8px;height:8px;border-radius:50%}
+  .burl{flex:1;background:var(--border);border-radius:4px;padding:3px 8px;font-size:9px;color:var(--muted);margin-left:6px}
+  .browser-content{padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+
+  .pill{display:inline-block;font-size:9px;padding:3px 10px;border-radius:99px;background:rgba(124,58,237,.2);color:#A78BFA;border:1px solid rgba(124,58,237,.3)}
+  .hero-h{font-size:18px;font-weight:800;line-height:1.2}
+  .hero-p{font-size:9px;color:var(--muted)}
+  .btn{padding:7px 16px;border-radius:99px;font-size:10px;font-weight:700;color:#fff;border:none;display:inline-block}
+
+  .upload-box{width:100%;max-width:280px;height:100px;border:2px dashed var(--primary);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(124,58,237,.06);position:relative;overflow:hidden}
+  .upload-prog{position:absolute;bottom:0;left:0;height:3px;background:linear-gradient(90deg,#7C3AED,#EC4899)}
+
+  .editor-layout{display:flex;width:100%;max-width:320px;height:180px;background:#0A0A0A;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .e-sidebar{width:80px;border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+  .e-tab{font-size:7px;padding:3px 5px;border-radius:4px;background:var(--border);color:var(--muted);text-align:center}
+  .e-tab.on{background:rgba(124,58,237,.3);color:#A78BFA}
+  .e-btn{font-size:8px;padding:5px 4px;border-radius:6px;color:#fff;text-align:center;margin-top:2px}
+  .e-line{font-size:7px;padding:4px 5px;background:var(--border);border-radius:4px;color:var(--text)}
+  .e-preview{flex:1;background:#000;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;position:relative}
+  .cap-text{font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9);text-align:center}
+  .cap-text span{color:#FCD34D}
+
+  .ai-card{width:100%;max-width:280px;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.3);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+  .ai-row{display:flex;align-items:center;gap:8px;padding:5px 6px;background:rgba(0,0,0,.4);border-radius:6px}
+  .ai-n{font-size:9px;font-weight:700;color:var(--primary);width:12px;flex-shrink:0}
+  .ai-t{font-size:8px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ai-r{font-size:8px;color:var(--muted)}
+  .ai-apply{padding:6px;border-radius:6px;font-size:9px;font-weight:700;color:#fff;text-align:center;background:var(--primary)}
+
+  .hook-list{display:flex;flex-direction:column;gap:6px;width:100%;max-width:280px}
+  .hook-item{padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;display:flex;gap:8px;align-items:flex-start}
+  .hook-item.sel{border-color:var(--primary);background:rgba(124,58,237,.1)}
+  .h-em{font-size:16px;flex-shrink:0}
+  .h-txt{font-size:10px;font-weight:600;color:var(--text)}
+  .h-type{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+
+  .platform-row{display:flex;gap:10px}
+  .plat{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:70px}
+  .plat.on{border-color:var(--primary);background:rgba(124,58,237,.15)}
+  .asp{border-radius:4px;background:linear-gradient(135deg,#7C3AED,#EC4899);opacity:.7}
+  .plat-n{font-size:9px;font-weight:600}
+  .plat-r{font-size:8px;color:var(--muted)}
+
+  .export-card{width:100%;max-width:260px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .export-h{padding:10px 14px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600}
+  .export-b{padding:12px;display:flex;flex-direction:column;gap:8px}
+  .res-row{display:flex;gap:6px}
+  .res{flex:1;padding:6px 4px;border-radius:6px;border:1px solid var(--border);font-size:9px;text-align:center;color:var(--muted)}
+  .res.on{border-color:var(--primary);background:rgba(124,58,237,.15);color:#A78BFA}
+  .prog-track{height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+  .prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7C3AED,#EC4899)}
+  .dl-btn{padding:8px;border-radius:99px;font-size:10px;font-weight:700;color:#fff;text-align:center;background:linear-gradient(135deg,#7C3AED,#EC4899)}
+  .ok{font-size:10px;color:#34D399;text-align:center}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:300px}
+  .comp-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .comp-h{padding:7px 10px;border-bottom:1px solid var(--border);font-size:9px;font-weight:700}
+  .comp-h.bad{color:var(--muted)}
+  .comp-h.good{color:#A78BFA}
+  .comp-b{padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+  .comp-r{display:flex;align-items:center;gap:5px;font-size:8px}
+  .ck{color:#34D399;font-weight:700;flex-shrink:0}
+  .cx{color:var(--muted);flex-shrink:0}
+
+  .cta-mock{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .cta-logo{font-size:40px;font-weight:900;letter-spacing:-1px}
+  .cta-tag{font-size:13px;color:var(--muted);font-style:italic}
+
+  /* Footer */
+  .page-footer{text-align:center;margin-top:60px;padding-top:32px;border-top:1px solid var(--border)}
+  .page-footer p{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .page-footer .links{display:flex;gap:16px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+  .page-footer a{font-size:12px;color:#A78BFA;text-decoration:none}
+  .page-footer a:hover{text-decoration:underline}
+
+  /* Scene colour accents */
+  .c1{background:linear-gradient(135deg,#7C3AED,#4F46E5)}
+  .c2{background:linear-gradient(135deg,#0EA5E9,#6366F1)}
+  .c3{background:linear-gradient(135deg,#EC4899,#7C3AED)}
+  .c4{background:linear-gradient(135deg,#34D399,#0EA5E9)}
+  .c5{background:linear-gradient(135deg,#F97316,#EC4899)}
+  .c6{background:linear-gradient(135deg,#FCD34D,#F97316)}
+  .c7{background:linear-gradient(135deg,#A78BFA,#7C3AED)}
+  .c8{background:linear-gradient(135deg,#EC4899,#F97316)}
+  .c9{background:linear-gradient(135deg,#34D399,#7C3AED)}
+  .c10{background:linear-gradient(135deg,#7C3AED,#EC4899)}
+
+  @media print{body{padding:16px}}.no-print{}.@media print{.no-print{display:none}}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1><span class="grad">Klyps</span> — Video Storyboard</h1>
+  <p>10-scene demo video · 90 seconds · User perspective walkthrough</p>
+  <div class="meta">
+    <span class="meta-item">🎬 10 Scenes</span>
+    <span class="meta-item">⏱ ~90 seconds</span>
+    <span class="meta-item">🎯 Target: Creators aged 18–35</span>
+    <span class="meta-item">📱 Format: 16:9 desktop screen recording</span>
+    <span class="meta-item">🎵 Music: Upbeat, energetic</span>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- Scene 1 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c1">1</div>
+      <div class="scene-title">The Problem — Raw Footage</div>
+      <div class="scene-time">0:00 – 0:05</div>
+    </div>
+    <div class="mockup">
+      <div style="display:flex;gap:20px;align-items:center">
+        <div class="phone">
+          <div class="phone-label">RAW FOOTAGE</div>
+          <div class="phone-timer">3:47</div>
+          <div class="phone-sub">unedited · no captions</div>
+          <div class="play-circle grad-bg">▶</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:10px;color:#F87171;display:flex;gap:5px;align-items:center">✗ Wrong format</div>
+          <div style="font-size:10px;color:#F87171;display:flex;gap:5px;align-items:center">✗ No captions</div>
+          <div style="font-size:10px;color:#F87171;display:flex;gap:5px;align-items:center">✗ Too long</div>
+          <div style="font-size:10px;color:#F87171;display:flex;gap:5px;align-items:center">✗ No hook</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Voiceover:</strong> "You just filmed a great video. Now what?"<br/>
+      <strong>Visual:</strong> Phone showing a raw 3-min video. Pain points animate in one by one.</p>
+    </div>
+  </div>
+
+  <!-- Scene 2 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c2">2</div>
+      <div class="scene-title">Landing Page — First Impression</div>
+      <div class="scene-time">0:05 – 0:12</div>
+    </div>
+    <div class="mockup">
+      <div class="browser">
+        <div class="browser-bar">
+          <div class="bdot" style="background:#FF5F57"></div>
+          <div class="bdot" style="background:#FEBC2E"></div>
+          <div class="bdot" style="background:#28C840"></div>
+          <div class="burl">klyps.app</div>
+        </div>
+        <div class="browser-content">
+          <span class="pill">AI-Powered Video Editor</span>
+          <div class="hero-h">Go viral, <span class="grad">not manual.</span></div>
+          <div class="hero-p">Upload any video. AI enriches it for every platform.</div>
+          <div class="btn grad-bg">Start for free →</div>
+          <div style="font-size:8px;color:var(--muted)">No credit card required</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Browser opens klyps.app. Hero animates in. Cursor moves to "Start for free" and clicks.<br/>
+      <strong>Text overlay:</strong> No download. Works in any browser.</p>
+    </div>
+  </div>
+
+  <!-- Scene 3 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c3">3</div>
+      <div class="scene-title">Upload — Drop Your Video</div>
+      <div class="scene-time">0:12 – 0:20</div>
+    </div>
+    <div class="mockup">
+      <div class="upload-box">
+        <div style="font-size:24px">🎬</div>
+        <div style="font-size:10px;font-weight:600">Drop your video here</div>
+        <div style="font-size:8px;color:var(--muted)">MP4, MOV, WebM · max 500MB</div>
+        <div class="upload-prog" style="width:75%"></div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Drag-and-drop animation. File drops into the zone. Progress bar fills to 100%.<br/>
+      <strong>Text overlay:</strong> "Uploading… ✅ Ready to edit!"</p>
+    </div>
+  </div>
+
+  <!-- Scene 4 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c4">4</div>
+      <div class="scene-title">AI Captions — One Click</div>
+      <div class="scene-time">0:20 – 0:30</div>
+    </div>
+    <div class="mockup">
+      <div class="editor-layout">
+        <div class="e-sidebar">
+          <div style="display:flex;gap:3px;flex-wrap:wrap">
+            <div class="e-tab">Edit</div>
+            <div class="e-tab on">Captions</div>
+          </div>
+          <div class="e-btn grad-bg">💬 Generate</div>
+          <div class="e-line">Hey everyone...</div>
+          <div class="e-line">Today I'm showing...</div>
+          <div class="e-line" style="border:1px solid rgba(124,58,237,.4);background:rgba(124,58,237,.1)">This changed everything</div>
+          <div class="e-line">Let me know below!</div>
+        </div>
+        <div class="e-preview">
+          <div class="cap-text">This <span>changed</span> everything</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Captions tab → Generate button → captions appear one by one, synced to video. Live caption shows on preview.<br/>
+      <strong>Voiceover:</strong> "One click. Every word. Perfectly synced."</p>
+    </div>
+  </div>
+
+  <!-- Scene 5 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c5">5</div>
+      <div class="scene-title">AI Auto-Edit — Best Moments</div>
+      <div class="scene-time">0:30 – 0:42</div>
+    </div>
+    <div class="mockup">
+      <div class="ai-card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <span style="font-size:20px">✨</span>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#A78BFA">Highlight Reel Ready</div>
+            <div style="font-size:8px;color:var(--muted)">30s · 4 segments · Optimised for viral</div>
+          </div>
+        </div>
+        <div class="ai-row"><div class="ai-n">1</div><div class="ai-t">0:02→0:10</div><div class="ai-r">Strong hook — grabs attention</div></div>
+        <div class="ai-row"><div class="ai-n">2</div><div class="ai-t">0:45→0:58</div><div class="ai-r">Key insight — most valuable</div></div>
+        <div class="ai-row"><div class="ai-n">3</div><div class="ai-t">1:32→1:44</div><div class="ai-r">Emotional peak — shareable</div></div>
+        <div class="ai-row"><div class="ai-n">4</div><div class="ai-t">2:50→3:00</div><div class="ai-r">Strong close with CTA</div></div>
+        <div class="ai-apply">✓ Apply to Timeline</div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> AI tab → Auto-Edit → 30s → Go Viral → Generate. Claude's result card appears with 4 segments. "Apply" clicked — timeline rebuilds.<br/>
+      <strong>Voiceover:</strong> "AI watches your whole video and picks the gold."</p>
+    </div>
+  </div>
+
+  <!-- Scene 6 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c6">6</div>
+      <div class="scene-title">Hook Generator — Viral Openers</div>
+      <div class="scene-time">0:42 – 0:52</div>
+    </div>
+    <div class="mockup">
+      <div class="hook-list">
+        <div class="hook-item">
+          <div class="h-em">🔥</div>
+          <div><div class="h-txt">Nobody told me this would work so fast</div><div class="h-type" style="color:#F87171">CLAIM</div></div>
+        </div>
+        <div class="hook-item sel">
+          <div class="h-em">🤯</div>
+          <div><div class="h-txt">What if I told you 3 minutes saved me 3 hours?</div><div class="h-type" style="color:#60A5FA">QUESTION</div></div>
+        </div>
+        <div class="hook-item">
+          <div class="h-em">💡</div>
+          <div><div class="h-txt">I tried this for 7 days — here's what happened</div><div class="h-type" style="color:#34D399">STORY</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Hooks tab → Generate → 5 hooks appear. User selects one. It drops onto the video as a text overlay at 0–3s.<br/>
+      <strong>Text overlay:</strong> + 3 captions · 15 hashtags · 1 CTA ready to copy</p>
+    </div>
+  </div>
+
+  <!-- Scene 7 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c7">7</div>
+      <div class="scene-title">Smart Reframe — Every Platform</div>
+      <div class="scene-time">0:52 – 1:00</div>
+    </div>
+    <div class="mockup">
+      <div class="platform-row">
+        <div class="plat on">
+          <div class="asp" style="width:20px;height:34px"></div>
+          <div class="plat-n">🎵 TikTok</div>
+          <div class="plat-r">9:16</div>
+        </div>
+        <div class="plat">
+          <div class="asp" style="width:30px;height:30px"></div>
+          <div class="plat-n">📸 Reels</div>
+          <div class="plat-r">1:1</div>
+        </div>
+        <div class="plat">
+          <div class="asp" style="width:38px;height:22px"></div>
+          <div class="plat-n">▶️ YouTube</div>
+          <div class="plat-r">16:9</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Reframe tab. User clicks TikTok → video snaps to 9:16, subject stays centred. Each platform highlights in turn.<br/>
+      <strong>Voiceover:</strong> "One video. Every platform."</p>
+    </div>
+  </div>
+
+  <!-- Scene 8 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c8">8</div>
+      <div class="scene-title">Export — Download Your Reel</div>
+      <div class="scene-time">1:00 – 1:12</div>
+    </div>
+    <div class="mockup">
+      <div class="export-card">
+        <div class="export-h">⬇️ Export Video</div>
+        <div class="export-b">
+          <div class="res-row">
+            <div class="res on">720p<br/><span style="font-size:8px">Free</span></div>
+            <div class="res">1080p<br/><span style="font-size:8px">Pro</span></div>
+            <div class="res">4K<br/><span style="font-size:8px">Pro</span></div>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:85%"></div></div>
+          <div style="font-size:8px;color:var(--muted);text-align:center">Encoding… 85%</div>
+          <div class="dl-btn">⬇️ Export & Download</div>
+          <div class="ok">✅ Download started! Reel is ready.</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Export modal opens. 720p selected. Export button clicked. Progress bar fills. "✅ Download started!" appears.<br/>
+      <strong>Voiceover:</strong> "Export. Download. Post."</p>
+    </div>
+  </div>
+
+  <!-- Scene 9 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c9">9</div>
+      <div class="scene-title">Before vs After — The Result</div>
+      <div class="scene-time">1:12 – 1:22</div>
+    </div>
+    <div class="mockup">
+      <div class="compare">
+        <div class="comp-card">
+          <div class="comp-h bad">❌ Before</div>
+          <div class="comp-b">
+            <div class="comp-r"><span class="cx">✗</span> 3 min 47s</div>
+            <div class="comp-r"><span class="cx">✗</span> No captions</div>
+            <div class="comp-r"><span class="cx">✗</span> Wrong ratio</div>
+            <div class="comp-r"><span class="cx">✗</span> No hook</div>
+            <div class="comp-r"><span class="cx">✗</span> Flat look</div>
+          </div>
+        </div>
+        <div class="comp-card" style="border-color:rgba(124,58,237,.4)">
+          <div class="comp-h good">✅ After Klyps</div>
+          <div class="comp-b">
+            <div class="comp-r"><span class="ck">✓</span> 30s tight reel</div>
+            <div class="comp-r"><span class="ck">✓</span> Auto-captioned</div>
+            <div class="comp-r"><span class="ck">✓</span> 9:16 TikTok</div>
+            <div class="comp-r"><span class="ck">✓</span> AI hook 0–3s</div>
+            <div class="comp-r"><span class="ck">✓</span> Cinematic filter</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> Split screen. Left: raw 3min video. Right: polished 30s reel. 5 checkmarks animate in on the right side.<br/>
+      <strong>Voiceover:</strong> "Raw footage to viral reel. No editing skills needed."</p>
+    </div>
+  </div>
+
+  <!-- Scene 10 -->
+  <div class="scene">
+    <div class="scene-header">
+      <div class="scene-num c10">10</div>
+      <div class="scene-title">CTA — Go Viral</div>
+      <div class="scene-time">1:22 – 1:30</div>
+    </div>
+    <div class="mockup">
+      <div class="cta-mock">
+        <div class="cta-logo grad">Klyps</div>
+        <div class="cta-tag">"Go viral, not manual."</div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:center">
+          <div style="font-size:9px;color:var(--muted)">✅ Free · ✅ No download · ✅ Browser-based</div>
+          <div class="btn grad-bg" style="font-size:12px;padding:10px 22px">Try Klyps free →</div>
+          <div style="font-size:10px;color:var(--muted)">klyps.app</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <p><strong>Visual:</strong> "Klyps" logo animates in large with gradient. Tagline fades in. CTA button pulses. URL holds for 3s.<br/>
+      <strong>Music:</strong> Builds to a peak here then fades out.</p>
+    </div>
+  </div>
+
+</div><!-- end grid -->
+
+<!-- Production notes -->
+<div style="max-width:1200px;margin:48px auto 0;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px">
+  <h2 style="font-size:20px;font-weight:700;margin-bottom:20px">🎬 Production Notes</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px">
+    <div>
+      <p style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Recording Tools</p>
+      <ul style="font-size:13px;color:var(--text);display:flex;flex-direction:column;gap:4px;list-style:none">
+        <li>🎥 Screen Studio (macOS) — best quality</li>
+        <li>📹 Loom — free, quick</li>
+        <li>🖥 QuickTime — built-in, no cost</li>
+      </ul>
+    </div>
+    <div>
+      <p style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Editing</p>
+      <ul style="font-size:13px;color:var(--text);display:flex;flex-direction:column;gap:4px;list-style:none">
+        <li>✂️ CapCut — free, fast, mobile</li>
+        <li>🎬 DaVinci Resolve — professional</li>
+        <li>📱 iMovie — built-in macOS</li>
+      </ul>
+    </div>
+    <div>
+      <p style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Audio</p>
+      <ul style="font-size:13px;color:var(--text);display:flex;flex-direction:column;gap:4px;list-style:none">
+        <li>🎵 Klyps free tracks (use your own product!)</li>
+        <li>🎶 Epidemic Sound — $15/mo</li>
+        <li>🔊 ElevenLabs — AI voiceover</li>
+      </ul>
+    </div>
+    <div>
+      <p style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Distribution</p>
+      <ul style="font-size:13px;color:var(--text);display:flex;flex-direction:column;gap:4px;list-style:none">
+        <li>📱 TikTok — 60s product demo</li>
+        <li>📸 Instagram Reels — same clip</li>
+        <li>▶️ YouTube Shorts — same clip</li>
+        <li>🚀 Product Hunt — launch day</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="page-footer">
+  <p>Open the animated demo in your browser to see it come alive</p>
+  <div class="links">
+    <a href="/demo.html">🎬 View Animated Demo</a>
+    <a href="/">← Back to Klyps</a>
+    <a href="/editor">Open Editor</a>
+  </div>
+  <p style="margin-top:16px;font-size:11px"><span class="grad">Klyps</span> · Go viral, not manual.</p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Klyps — Demo Video</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0F0F0F;
+    --surface: #1A1A1A;
+    --border: #2A2A2A;
+    --muted: #6B7280;
+    --text: #F9FAFB;
+    --primary: #7C3AED;
+    --accent: #EC4899;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* ── Slide container ── */
+  .stage {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .slide.exit {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+
+  /* ── Gradient text ── */
+  .grad { background: linear-gradient(135deg, #7C3AED, #EC4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .grad-bg { background: linear-gradient(135deg, #7C3AED, #EC4899); }
+
+  /* ── Progress bar ── */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7C3AED, #EC4899);
+    transition: width 0.4s ease;
+    z-index: 100;
+  }
+
+  /* ── Slide counter ── */
+  #counter {
+    position: fixed;
+    bottom: 24px; right: 28px;
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 100;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Nav buttons ── */
+  #nav {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 100;
+  }
+  #nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 20px;
+    border-radius: 24px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  #nav button:hover { border-color: var(--primary); background: rgba(124,58,237,0.1); }
+  #nav button.primary { background: linear-gradient(135deg, #7C3AED, #EC4899); border: none; color: #fff; }
+
+  /* ── Dot progress ── */
+  #dots {
+    position: fixed;
+    bottom: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 9999px;
+    background: var(--border);
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .dot.active { width: 20px; background: var(--primary); }
+
+  /* ── Keyboard hint ── */
+  #hint {
+    position: fixed;
+    top: 18px; right: 24px;
+    font-size: 11px;
+    color: var(--muted);
+    z-index: 100;
+  }
+
+  /* ── Scene-specific styles ── */
+
+  /* Scene 1 — Hook */
+  .s1-phone {
+    width: 220px;
+    height: 380px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 32px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+  }
+  .s1-phone-inner {
+    background: #111;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .s1-badge {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .s1-timer { font-size: 28px; font-weight: 800; color: var(--text); }
+  .s1-label { font-size: 12px; color: var(--muted); }
+  .play-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7C3AED, #EC4899);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 20px rgba(124,58,237,0.5);
+    margin-top: 8px;
+  }
+
+  /* Scene 2 — Landing */
+  .landing-mockup {
+    width: 640px;
+    max-width: 90vw;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+  }
+  .browser-bar {
+    background: #111;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .browser-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .url-bar {
+    flex: 1;
+    background: var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 8px;
+  }
+  .landing-content {
+    padding: 40px;
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    background: rgba(124,58,237,0.2);
+    color: #A78BFA;
+    border: 1px solid rgba(124,58,237,0.3);
+  }
+  .hero-title { font-size: 32px; font-weight: 800; line-height: 1.2; }
+  .hero-sub { font-size: 14px; color: var(--muted); max-width: 380px; }
+  .cta-btn {
+    padding: 12px 28px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 14px;
+    background: linear-gradient(135deg, #7C3AED, #EC4899);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 24px rgba(124,58,237,0.4);
+  }
+
+  /* Scene 3 — Upload */
+  .upload-zone {
+    width: 460px;
+    max-width: 90vw;
+    height: 220px;
+    border: 2px dashed var(--primary);
+    border-radius: 20px;
+    background: rgba(124,58,237,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-icon {
+    width: 60px; height: 60px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #7C3AED, #EC4899);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .upload-progress {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7C3AED, #EC4899);
+    width: 0%;
+    transition: width 1.5s ease;
+  }
+  .upload-progress.go { width: 100%; }
+
+  /* Scene 4 — Captions */
+  .editor-mock {
+    display: flex;
+    gap: 0;
+    width: 680px;
+    max-width: 95vw;
+    height: 320px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+  }
+  .sidebar-mock {
+    width: 160px;
+    border-right: 1px solid var(--border);
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    shrink: 0;
+  }
+  .tab-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tab {
+    font-size: 9px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--border);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab.active { background: rgba(124,58,237,0.3); color: #A78BFA; }
+  .sidebar-btn {
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    background: linear-gradient(135deg, #7C3AED, #EC4899);
+    color: #fff;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .caption-line {
+    font-size: 10px;
+    padding: 6px 8px;
+    background: var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .caption-line.show { opacity: 1; transform: translateX(0); }
+  .preview-mock {
+    flex: 1;
+    background: #000;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 24px;
+    position: relative;
+  }
+  .caption-overlay {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    text-align: center;
+    padding: 0 12px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .caption-overlay.show { opacity: 1; }
+  .caption-overlay span { color: #FCD34D; }
+
+  /* Scene 5 — Auto-Edit */
+  .ai-result {
+    width: 460px;
+    max-width: 90vw;
+    background: var(--surface);
+    border: 1px solid rgba(124,58,237,0.4);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .ai-header {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ai-icon { font-size: 28px; }
+  .ai-title { font-size: 16px; font-weight: 700; color: #A78BFA; }
+  .ai-desc { font-size: 12px; color: var(--muted); }
+  .segment-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .segment-row.show { opacity: 1; transform: translateY(0); }
+  .seg-num { font-size: 11px; font-weight: 700; color: var(--primary); width: 16px; shrink: 0; }
+  .seg-time { font-size: 10px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .seg-reason { font-size: 10px; color: var(--muted); }
+  .apply-btn {
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--primary);
+    color: #fff;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.4s 0.8s;
+  }
+  .apply-btn.show { opacity: 1; }
+
+  /* Scene 6 — Hooks */
+  .hook-cards {
+    display: flex; flex-direction: column; gap: 10px;
+    width: 440px; max-width: 90vw;
+  }
+  .hook-card {
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex; align-items: flex-start; gap: 12px;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .hook-card.show { opacity: 1; transform: translateX(0); }
+  .hook-card.selected { border-color: var(--primary); background: rgba(124,58,237,0.1); }
+  .hook-emoji { font-size: 22px; margin-top: 2px; }
+  .hook-text { font-size: 14px; font-weight: 600; color: var(--text); }
+  .hook-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Scene 7 — Reframe */
+  .platform-cards {
+    display: flex; gap: 16px;
+  }
+  .platform-card {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.4s, border-color 0.3s, transform 0.4s;
+    transform: scale(0.95);
+  }
+  .platform-card.show { opacity: 1; transform: scale(1); }
+  .platform-card.active { border-color: var(--primary); background: rgba(124,58,237,0.15); transform: scale(1.04); }
+  .aspect-box {
+    background: linear-gradient(135deg, #7C3AED, #EC4899);
+    border-radius: 6px;
+    opacity: 0.7;
+  }
+  .platform-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .platform-ratio { font-size: 11px; color: var(--muted); }
+
+  /* Scene 8 — Export */
+  .export-modal {
+    width: 380px;
+    max-width: 90vw;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .res-options { display: flex; gap: 8px; }
+  .res-btn {
+    flex: 1;
+    padding: 10px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .res-btn.selected { border-color: var(--primary); background: rgba(124,58,237,0.15); color: #A78BFA; }
+  .export-progress-bar {
+    height: 8px;
+    background: var(--border);
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+  .export-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #7C3AED, #EC4899);
+    border-radius: 9999px;
+    transition: width 2s ease;
+  }
+  .export-fill.go { width: 100%; }
+  .export-btn {
+    padding: 12px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 14px;
+    background: linear-gradient(135deg, #7C3AED, #EC4899);
+    color: #fff;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+  }
+  .success-msg {
+    text-align: center;
+    font-size: 13px;
+    color: #34D399;
+    opacity: 0;
+    transition: opacity 0.5s 2s;
+  }
+  .success-msg.show { opacity: 1; }
+
+  /* Scene 9 — Result */
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 580px;
+    max-width: 90vw;
+  }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .result-card.show { opacity: 1; transform: translateY(0); }
+  .result-card-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 600;
+  }
+  .result-card-header.bad { color: var(--muted); }
+  .result-card-header.good { color: #A78BFA; }
+  .result-inner {
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .result-stat {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+  }
+  .check { color: #34D399; font-weight: 700; }
+  .cross { color: var(--muted); }
+
+  /* Scene 10 — CTA */
+  .cta-scene { text-align: center; gap: 20px; }
+
+  /* ── Animations ── */
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .animate-pulse { animation: pulse 2s infinite; }
+  .animate-bounce { animation: bounce 1s infinite; }
+</style>
+</head>
+<body>
+
+<div id="progress-bar" style="width:10%"></div>
+<div id="hint">← → or click to navigate</div>
+<div id="counter">1 / 10</div>
+
+<div class="stage">
+
+  <!-- SLIDE 1: Hook -->
+  <div class="slide active" id="s1">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:32px;text-align:center">
+      <div class="s1-phone">
+        <div class="s1-phone-inner">
+          <div class="s1-badge">RAW FOOTAGE</div>
+          <div class="s1-timer">3:47</div>
+          <div class="s1-label">unedited · no captions · wrong format</div>
+          <div class="play-btn">▶</div>
+        </div>
+      </div>
+      <div>
+        <h1 style="font-size:36px;font-weight:800;margin-bottom:8px">You just filmed a great video.</h1>
+        <p style="font-size:20px;color:var(--muted)">Now what?</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: Landing Page -->
+  <div class="slide" id="s2">
+    <div class="landing-mockup">
+      <div class="browser-bar">
+        <div class="browser-dot" style="background:#FF5F57"></div>
+        <div class="browser-dot" style="background:#FEBC2E"></div>
+        <div class="browser-dot" style="background:#28C840"></div>
+        <div class="url-bar">klyps.app</div>
+      </div>
+      <div class="landing-content">
+        <span class="badge">AI-Powered Video Editor</span>
+        <h2 class="hero-title">Go viral, <span class="grad">not manual.</span></h2>
+        <p class="hero-sub">Upload any video. AI enriches it, captions it, and formats it for every platform — in seconds.</p>
+        <button class="cta-btn">Start for free →</button>
+        <p style="font-size:11px;color:var(--muted)">No credit card · 3 free exports/month</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: Upload -->
+  <div class="slide" id="s3">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center">
+      <h2 style="font-size:28px;font-weight:800">Drop your video. <span class="grad">We handle the rest.</span></h2>
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon">🎬</div>
+        <p style="font-size:15px;font-weight:600">Drop your video here</p>
+        <p style="font-size:12px;color:var(--muted)">MP4, MOV, WebM · max 500MB</p>
+        <div class="upload-progress" id="upload-progress"></div>
+      </div>
+      <p style="font-size:13px;color:var(--muted)" id="upload-status">Uploading your video...</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: Captions -->
+  <div class="slide" id="s4">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center">
+      <h2 style="font-size:26px;font-weight:800">One click. Every word. <span class="grad">Perfectly synced.</span></h2>
+      <div class="editor-mock">
+        <div class="sidebar-mock">
+          <div class="tab-row">
+            <div class="tab">Edit</div>
+            <div class="tab active">Captions</div>
+          </div>
+          <div class="sidebar-btn">💬 Generate</div>
+          <div id="cap1" class="caption-line">Hey everyone, welcome back...</div>
+          <div id="cap2" class="caption-line">Today I'm showing you how to...</div>
+          <div id="cap3" class="caption-line">This one trick changed everything</div>
+          <div id="cap4" class="caption-line">Let me know in the comments!</div>
+        </div>
+        <div class="preview-mock">
+          <div class="caption-overlay" id="caption-preview">
+            This one trick <span>changed everything</span>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted)">Powered by OpenAI Whisper · 94% accuracy · 20+ languages</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: AI Auto-Edit -->
+  <div class="slide" id="s5">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center">
+      <h2 style="font-size:26px;font-weight:800">AI picks your <span class="grad">best 30 seconds.</span></h2>
+      <div class="ai-result">
+        <div class="ai-header">
+          <div class="ai-icon">✨</div>
+          <div>
+            <div class="ai-title">Highlight Reel Ready</div>
+            <div class="ai-desc">30s · 4 segments selected · optimised for viral</div>
+          </div>
+        </div>
+        <div class="segment-row" id="seg1">
+          <div class="seg-num">1</div>
+          <div class="seg-time">0:02 → 0:10</div>
+          <div class="seg-reason">Strong hook — grabs attention immediately</div>
+        </div>
+        <div class="segment-row" id="seg2">
+          <div class="seg-num">2</div>
+          <div class="seg-time">0:45 → 0:58</div>
+          <div class="seg-reason">Key insight — most valuable moment</div>
+        </div>
+        <div class="segment-row" id="seg3">
+          <div class="seg-num">3</div>
+          <div class="seg-time">1:32 → 1:44</div>
+          <div class="seg-reason">Emotional peak — high shareability</div>
+        </div>
+        <div class="segment-row" id="seg4">
+          <div class="seg-num">4</div>
+          <div class="seg-time">2:50 → 3:00</div>
+          <div class="seg-reason">Strong close with clear CTA</div>
+        </div>
+        <div class="apply-btn" id="apply-btn">✓ Apply to Timeline</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: Hooks -->
+  <div class="slide" id="s6">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center">
+      <h2 style="font-size:26px;font-weight:800">Never write a caption <span class="grad">from scratch again.</span></h2>
+      <div class="hook-cards">
+        <div class="hook-card" id="h1">
+          <div class="hook-emoji">🔥</div>
+          <div>
+            <div class="hook-text">Nobody told me this would work so fast</div>
+            <div class="hook-type" style="color:#F87171">CLAIM</div>
+          </div>
+        </div>
+        <div class="hook-card selected" id="h2">
+          <div class="hook-emoji">🤯</div>
+          <div>
+            <div class="hook-text">What if I told you 3 minutes saved me 3 hours?</div>
+            <div class="hook-type" style="color:#60A5FA">QUESTION</div>
+          </div>
+        </div>
+        <div class="hook-card" id="h3">
+          <div class="hook-emoji">💡</div>
+          <div>
+            <div class="hook-text">I tried this for 7 days — here's what happened</div>
+            <div class="hook-type" style="color:#34D399">STORY</div>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted)">+ 3 ready-to-post captions · 15 hashtags · 1 CTA</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: Reframe -->
+  <div class="slide" id="s7">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center">
+      <h2 style="font-size:26px;font-weight:800">One video. <span class="grad">Every platform.</span></h2>
+      <div class="platform-cards">
+        <div class="platform-card active" id="pc1">
+          <div class="aspect-box" style="width:28px;height:48px"></div>
+          <div class="platform-name">🎵 TikTok</div>
+          <div class="platform-ratio">9:16</div>
+        </div>
+        <div class="platform-card" id="pc2">
+          <div class="aspect-box" style="width:44px;height:44px"></div>
+          <div class="platform-name">📸 Reels</div>
+          <div class="platform-ratio">1:1</div>
+        </div>
+        <div class="platform-card" id="pc3">
+          <div class="aspect-box" style="width:54px;height:30px"></div>
+          <div class="platform-name">▶️ YouTube</div>
+          <div class="platform-ratio">16:9</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--muted)">AI keeps your subject centred during reframe — no manual cropping</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Export -->
+  <div class="slide" id="s8">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center">
+      <h2 style="font-size:26px;font-weight:800">Export. Download. <span class="grad">Post.</span></h2>
+      <div class="export-modal">
+        <div class="modal-header">⬇️ Export Video</div>
+        <div class="modal-body">
+          <div class="res-options">
+            <div class="res-btn selected">720p<br/><span style="font-size:10px">Free</span></div>
+            <div class="res-btn">1080p<br/><span style="font-size:10px">Pro</span></div>
+            <div class="res-btn">4K<br/><span style="font-size:10px">Pro</span></div>
+          </div>
+          <div class="export-progress-bar">
+            <div class="export-fill" id="export-fill"></div>
+          </div>
+          <div class="export-btn">⬇️ Export & Download</div>
+          <div class="success-msg" id="success-msg">✅ Download started! Your reel is ready.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Result comparison -->
+  <div class="slide" id="s9">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center">
+      <h2 style="font-size:26px;font-weight:800">Raw footage → <span class="grad">viral reel.</span></h2>
+      <div class="result-grid">
+        <div class="result-card" id="rc1">
+          <div class="result-card-header bad">❌ Before</div>
+          <div class="result-inner">
+            <div class="result-stat"><span class="cross">✗</span> 3 min 47 sec long</div>
+            <div class="result-stat"><span class="cross">✗</span> No captions</div>
+            <div class="result-stat"><span class="cross">✗</span> Wrong aspect ratio</div>
+            <div class="result-stat"><span class="cross">✗</span> No hook</div>
+            <div class="result-stat"><span class="cross">✗</span> Flat colours</div>
+          </div>
+        </div>
+        <div class="result-card" id="rc2" style="transition-delay:0.2s">
+          <div class="result-card-header good">✅ After Klyps</div>
+          <div class="result-inner">
+            <div class="result-stat"><span class="check">✓</span> 30 seconds — tight</div>
+            <div class="result-stat"><span class="check">✓</span> Auto-captioned</div>
+            <div class="result-stat"><span class="check">✓</span> 9:16 for TikTok</div>
+            <div class="result-stat"><span class="check">✓</span> AI hook in first 3s</div>
+            <div class="result-stat"><span class="check">✓</span> Cinematic filter</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: CTA -->
+  <div class="slide cta-scene" id="s10">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center">
+      <div style="font-size:72px font-weight:900;letter-spacing:-2px;line-height:1" class="grad" id="klyps-logo">Klyps</div>
+      <p style="font-size:22px;color:var(--muted);font-style:italic">"Go viral, not manual."</p>
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:8px">
+        <p style="font-size:14px;color:var(--muted)">✅ Free to start &nbsp;·&nbsp; ✅ No download &nbsp;·&nbsp; ✅ Works in browser</p>
+        <button class="cta-btn" style="font-size:16px;padding:14px 36px" onclick="window.location.href='/'">
+          Try Klyps free →
+        </button>
+        <p style="font-size:13px;color:var(--muted)">klyps.app</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end stage -->
+
+<!-- Navigation -->
+<div id="dots"></div>
+<div id="nav">
+  <button onclick="prevSlide()">← Prev</button>
+  <button class="primary" onclick="nextSlide()">Next →</button>
+</div>
+
+<script>
+const TOTAL = 10;
+let current = 1;
+let animationTimers = [];
+
+function clearTimers() {
+  animationTimers.forEach(clearTimeout);
+  animationTimers = [];
+}
+
+function t(fn, delay) {
+  animationTimers.push(setTimeout(fn, delay));
+}
+
+function goTo(n) {
+  clearTimers();
+  const prev = document.getElementById('s' + current);
+  if (prev) { prev.classList.remove('active'); prev.classList.add('exit'); setTimeout(() => prev.classList.remove('exit'), 600); }
+
+  current = Math.max(1, Math.min(TOTAL, n));
+  const el = document.getElementById('s' + current);
+  if (el) el.classList.add('active');
+
+  document.getElementById('progress-bar').style.width = (current / TOTAL * 100) + '%';
+  document.getElementById('counter').textContent = current + ' / ' + TOTAL;
+
+  // Update dots
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.toggle('active', i + 1 === current);
+  });
+
+  runSlideAnimation(current);
+}
+
+function nextSlide() { goTo(current + 1); }
+function prevSlide() { goTo(current - 1); }
+
+function runSlideAnimation(n) {
+  if (n === 3) {
+    t(() => { document.getElementById('upload-progress').classList.add('go'); }, 300);
+    t(() => { document.getElementById('upload-status').textContent = '✅ Video ready to edit!'; document.getElementById('upload-status').style.color = '#34D399'; }, 2000);
+  }
+  if (n === 4) {
+    ['cap1','cap2','cap3','cap4'].forEach((id, i) => {
+      t(() => document.getElementById(id).classList.add('show'), 300 + i * 250);
+    });
+    t(() => document.getElementById('caption-preview').classList.add('show'), 1400);
+  }
+  if (n === 5) {
+    ['seg1','seg2','seg3','seg4'].forEach((id, i) => {
+      t(() => document.getElementById(id).classList.add('show'), 200 + i * 200);
+    });
+    t(() => document.getElementById('apply-btn').classList.add('show'), 1200);
+  }
+  if (n === 6) {
+    ['h1','h2','h3'].forEach((id, i) => {
+      t(() => document.getElementById(id).classList.add('show'), 150 + i * 200);
+    });
+  }
+  if (n === 7) {
+    ['pc1','pc2','pc3'].forEach((id, i) => {
+      t(() => document.getElementById(id).classList.add('show'), 100 + i * 180);
+    });
+    // Cycle active
+    t(() => {
+      document.getElementById('pc1').classList.remove('active');
+      document.getElementById('pc2').classList.add('active');
+    }, 1200);
+    t(() => {
+      document.getElementById('pc2').classList.remove('active');
+      document.getElementById('pc3').classList.add('active');
+    }, 2200);
+    t(() => {
+      document.getElementById('pc3').classList.remove('active');
+      document.getElementById('pc1').classList.add('active');
+    }, 3200);
+  }
+  if (n === 8) {
+    t(() => document.getElementById('export-fill').classList.add('go'), 400);
+    t(() => document.getElementById('success-msg').classList.add('show'), 2600);
+  }
+  if (n === 9) {
+    t(() => document.getElementById('rc1').classList.add('show'), 200);
+    t(() => document.getElementById('rc2').classList.add('show'), 500);
+  }
+  if (n === 10) {
+    const logo = document.getElementById('klyps-logo');
+    logo.style.fontSize = '0px';
+    logo.style.transition = 'font-size 0.6s cubic-bezier(0.34,1.56,0.64,1)';
+    t(() => { logo.style.fontSize = '80px'; }, 100);
+  }
+}
+
+// Build dots
+const dotsEl = document.getElementById('dots');
+for (let i = 1; i <= TOTAL; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 1 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotsEl.appendChild(d);
+}
+
+// Reset elements on slide exit
+function resetSlide(n) {
+  if (n === 3) {
+    const p = document.getElementById('upload-progress');
+    p.classList.remove('go'); p.style.transition = 'none'; p.offsetHeight; p.style.transition = '';
+    document.getElementById('upload-status').textContent = 'Uploading your video...';
+    document.getElementById('upload-status').style.color = '';
+  }
+  if (n === 4) {
+    ['cap1','cap2','cap3','cap4'].forEach(id => document.getElementById(id).classList.remove('show'));
+    document.getElementById('caption-preview').classList.remove('show');
+  }
+  if (n === 5) {
+    ['seg1','seg2','seg3','seg4'].forEach(id => document.getElementById(id).classList.remove('show'));
+    document.getElementById('apply-btn').classList.remove('show');
+  }
+  if (n === 6) ['h1','h2','h3'].forEach(id => document.getElementById(id).classList.remove('show'));
+  if (n === 7) {
+    ['pc1','pc2','pc3'].forEach(id => { const e = document.getElementById(id); e.classList.remove('show','active'); });
+    document.getElementById('pc1').classList.add('active');
+  }
+  if (n === 8) {
+    const f = document.getElementById('export-fill');
+    f.classList.remove('go'); f.style.transition = 'none'; f.offsetHeight; f.style.transition = 'width 2s ease';
+    document.getElementById('success-msg').classList.remove('show');
+  }
+  if (n === 9) { document.getElementById('rc1').classList.remove('show'); document.getElementById('rc2').classList.remove('show'); }
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+});
+
+// Reset when navigating away
+const origGoTo = goTo;
+window.goTo = function(n) {
+  resetSlide(current);
+  origGoTo(n);
+};
+
+// Run first slide animation
+runSlideAnimation(1);
+</script>
+</body>
+</html>

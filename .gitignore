@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Temp/lock files
+.~lock.*
+*.xlsx
+.claude/
+COWORK_STARTER.md
