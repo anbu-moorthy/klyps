@@ -27,24 +27,28 @@ export async function POST(req: NextRequest) {
 
   const client = new OpenAI({ apiKey });
 
-  const transcription = await client.audio.transcriptions.create({
-    file,
-    model: "whisper-1",
-    response_format: "verbose_json",
-    timestamp_granularities: ["segment", "word"],
-    language: language === "auto" ? undefined : language,
-  });
+  try {
+    const transcription = await client.audio.transcriptions.create({
+      file,
+      model: "whisper-1",
+      response_format: "verbose_json",
+      timestamp_granularities: ["segment", "word"],
+      language: language === "auto" ? undefined : language,
+    });
 
-  // Map Whisper segments → our Caption format
-  const captions = (transcription.segments ?? []).map((seg, i) => ({
-    id: `cap_${i}`,
-    text: seg.text.trim(),
-    startTime: seg.start,
-    endTime: seg.end,
-    words: (transcription.words ?? [])
-      .filter((w) => w.start >= seg.start && w.end <= seg.end + 0.05)
-      .map((w) => ({ word: w.word, start: w.start, end: w.end })),
-  }));
+    const captions = (transcription.segments ?? []).map((seg, i) => ({
+      id: `cap_${i}`,
+      text: seg.text.trim(),
+      startTime: seg.start,
+      endTime: seg.end,
+      words: (transcription.words ?? [])
+        .filter((w) => w.start >= seg.start && w.end <= seg.end + 0.05)
+        .map((w) => ({ word: w.word, start: w.start, end: w.end })),
+    }));
 
-  return NextResponse.json({ captions, language: transcription.language });
+    return NextResponse.json({ captions, language: transcription.language });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Transcription failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
